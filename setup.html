@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cognitoo | Your profile</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container" style="max-width:640px">
+    <h1>Tell us about you</h1>
+    <p class="lead">Three quick answers help us build a roadmap that fits your job and your day.</p>
+
+    <form id="setup-form" class="card">
+      <label for="job">What kind of work do you do?</label>
+      <select id="job" name="job" required>
+        <option value="" disabled selected>Choose one</option>
+        <option value="factory">Factory or production</option>
+        <option value="retail">Retail or sales</option>
+        <option value="office">Office or admin</option>
+        <option value="delivery">Delivery or transport</option>
+        <option value="other">Other</option>
+      </select>
+
+      <fieldset>
+        <legend>How much experience do you have with the skill you want to learn?</legend>
+        <label class="option"><input type="radio" name="level" value="new" checked> New to it. I want to start from the basics.</label>
+        <label class="option"><input type="radio" name="level" value="some"> I have some experience. Skip the first step.</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>How much time can you study each day?</legend>
+        <label class="option"><input type="radio" name="minutes" value="10"> 10 minutes</label>
+        <label class="option"><input type="radio" name="minutes" value="20" checked> 20 minutes</label>
+        <label class="option"><input type="radio" name="minutes" value="30"> 30 minutes</label>
+      </fieldset>
+
+      <p style="margin-top:24px"><button class="btn" type="submit">Save and choose a skill</button></p>
+    </form>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const state = App.guard();
+    if (state) {
+      App.header("");
+      const form = document.getElementById("setup-form");
+
+      // Fill in earlier answers if the person comes back to edit them
+      if (state.profile) {
+        form.job.value = state.profile.job;
+        form.level.value = state.profile.level;
+        form.minutes.value = String(state.profile.minutes);
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        App.update((s) => {
+          s.profile = { job: form.job.value, level: form.level.value, minutes: Number(form.minutes.value) };
+        });
+        location.href = "skills.html";
+      });
+    }
+  </script>
+</body>
+</html>

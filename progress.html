@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cognitoo | Your progress</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container">
+    <h1>Your progress</h1>
+    <p class="lead">See what you have finished and how you are doing.</p>
+
+    <div id="stats" class="grid four" style="margin:24px 0"></div>
+
+    <h2>By skill</h2>
+    <div id="skills" class="grid" style="margin-bottom:32px"></div>
+
+    <h2>Recent activity</h2>
+    <div id="activity" class="card"></div>
+
+    <p style="margin-top:32px"><button id="reset" class="btn secondary" type="button">Reset demo data</button></p>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const state = App.guard();
+    if (state) {
+      App.header("progress.html");
+      const done = Object.entries(state.done || {}).map(([id, d]) => Object.assign({ id }, d));
+
+      // Four summary numbers
+      const minutes = done.reduce((sum, d) => sum + (App.stepById(d.id) ? App.stepById(d.id).step.minutes : 0), 0);
+      const average = done.length ? Math.round((done.reduce((sum, d) => sum + d.score, 0) / done.length) * 100) + "%" : "None yet";
+      const streak = App.streak(state);
+      const stats = [
+        [done.length, "Steps finished"],
+        [average, "Average quiz score"],
+        [streak + (streak === 1 ? " day" : " days"), "Study streak"],
+        [minutes, "Minutes learned"]
+      ];
+      document.getElementById("stats").innerHTML = stats.map(([value, label]) =>
+        `<div class="card tint stat"><strong>${value}</strong><span>${label}</span></div>`).join("");
+
+      // One bar per skill
+      document.getElementById("skills").innerHTML = SKILLS.map((skill) => {
+        const count = skill.steps.filter((_, i) => state.done && state.done[skill.id + "-" + (i + 1)]).length;
+        const pct = Math.round((count / skill.steps.length) * 100);
+        return `<div class="card stack">
+          <div class="row" style="justify-content:space-between"><strong>${skill.name}</strong><span class="small muted">${count} of ${skill.steps.length} steps</span></div>
+          <div class="progress" role="img" aria-label="${pct} percent finished"><span style="width:${pct}%"></span></div>
+        </div>`;
+      }).join("");
+
+      // Latest five finished steps
+      const recent = done.sort((a, b) => b.at - a.at).slice(0, 5);
+      document.getElementById("activity").innerHTML = recent.length
+        ? "<ul class='plain-list' style='list-style:none;padding:0;margin:0;color:inherit'>" + recent.map((d) => {
+            const found = App.stepById(d.id);
+            return `<li style="padding:8px 0;border-bottom:1px solid var(--line)"><strong>${found.step.title}</strong> <span class="muted">in ${found.skill.name}</span><br><span class="small muted">${d.date}, score ${Math.round(d.score * 100)}%</span></li>`;
+          }).join("") + "</ul>"
+        : '<p class="muted" style="margin:0">Nothing yet. Finish your first quiz and it will show up here.</p>';
+
+      document.getElementById("reset").addEventListener("click", () => {
+        if (confirm("This clears your account and progress in this browser. Continue?")) {
+          App.reset();
+          location.href = "index.html";
+        }
+      });
+    }
+  </script>
+</body>
+</html>

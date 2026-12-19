@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cognitoo | Quiz</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container" style="max-width:720px">
+    <p class="crumbs"><a href="roadmap.html">Roadmap</a> / <span id="crumb"></span></p>
+    <h1 id="title"></h1>
+    <p class="muted">Answer every question, then check your answers.</p>
+
+    <p id="warning" class="notice error hidden" role="alert">Please answer every question first.</p>
+    <form id="quiz" style="margin-top:24px"></form>
+
+    <section id="result" class="card tint stack hidden" aria-live="polite"></section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const state = App.guard({ profile: true, skill: true });
+    if (state) {
+      App.header("roadmap.html");
+      const steps = App.steps(state);
+      const id = new URLSearchParams(location.search).get("step");
+      const step = steps.find((s) => s.id === id);
+
+      if (!step || step.status === "locked") {
+        location.replace("roadmap.html");
+      } else {
+        const isLast = step.number === steps.length;
+        const form = document.getElementById("quiz");
+        const result = document.getElementById("result");
+        const warning = document.getElementById("warning");
+
+        document.getElementById("crumb").textContent = "Step " + step.number + " quiz";
+        document.getElementById("title").textContent = step.title;
+
+        // Build the questions
+        step.quiz.forEach((item, qi) => {
+          const fs = document.createElement("fieldset");
+          fs.className = "question";
+          fs.innerHTML = `<legend class="q-text">${qi + 1}. ${App.esc(item.q)}</legend>` +
+            item.options.map((opt, oi) =>
+              `<label class="option"><input type="radio" name="q${qi}" value="${oi}"> ${App.esc(opt)}</label>`).join("") +
+            `<p class="feedback hidden" id="fb${qi}"></p>`;
+          form.appendChild(fs);
+        });
+        const submit = document.createElement("button");
+        submit.className = "btn";
+        submit.type = "submit";
+        submit.textContent = "Check answers";
+        form.appendChild(submit);
+
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const picks = step.quiz.map((_, qi) => form.querySelector(`input[name="q${qi}"]:checked`));
+          if (picks.some((p) => !p)) { warning.classList.remove("hidden"); return; }
+          warning.classList.add("hidden");
+
+          // Mark each answer
+          let correct = 0;
+          step.quiz.forEach((item, qi) => {
+            const ok = Number(picks[qi].value) === item.answer;
+            if (ok) correct++;
+            const fb = document.getElementById("fb" + qi);
+            fb.className = "feedback " + (ok ? "ok" : "no");
+            fb.textContent = ok ? "Correct." : "Not quite. The right answer is: " + item.options[item.answer];
+          });
+          form.querySelectorAll("input").forEach((i) => { i.disabled = true; });
+          submit.classList.add("hidden");
+
+          const score = correct / step.quiz.length;
+          const passed = score >= PASS_MARK;
+
+          // Save the best score the first time the step is passed
+          if (passed) {
+            App.update((s) => {
+              s.done = s.done || {};
+              const old = s.done[step.id];
+              s.done[step.id] = { score: Math.max(score, old ? old.score : 0), date: old ? old.date : App.dateKey(new Date()), at: old ? old.at : Date.now() };
+            });
+          }
+
+          const next = isLast
+            ? '<a class="btn" href="progress.html">See your progress</a>'
+            : '<a class="btn" href="roadmap.html">Back to roadmap</a>';
+          result.innerHTML = passed
+            ? `<h2>${correct} of ${step.quiz.length} correct. Step finished.</h2>
+               <p>${isLast ? "That was the last step of this roadmap. Well done." : "Your next lesson is now open."}</p>
+               <p class="row">${next}</p>`
+            : `<h2>${correct} of ${step.quiz.length} correct.</h2>
+               <p>You need at least ${Math.ceil(step.quiz.length * PASS_MARK)} correct answers to finish this step. Read the lesson again and try once more.</p>
+               <p class="row"><a class="btn" href="quiz.html?step=${step.id}">Try again</a><a class="btn secondary" href="lesson.html?step=${step.id}">Review the lesson</a></p>`;
+          result.classList.remove("hidden");
+          result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+      }
+    }
+  </script>
+</body>
+</html>

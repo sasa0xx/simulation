@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cognitoo | Your roadmap</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container">
+    <p class="crumbs">Your roadmap</p>
+    <h1 id="skill-name"></h1>
+    <p id="summary" class="lead"></p>
+
+    <div class="card dark stack" style="margin:24px 0">
+      <div class="row" style="justify-content:space-between">
+        <strong id="progress-label"></strong>
+        <span id="days-left" class="small"></span>
+      </div>
+      <div class="progress" aria-hidden="true"><span id="progress-bar" style="width:0%"></span></div>
+    </div>
+
+    <div id="finished" class="notice hidden" style="margin-bottom:16px"></div>
+    <ol id="steps" class="steps"></ol>
+
+    <p style="margin-top:24px"><a href="skills.html">Change skill</a></p>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const state = App.guard({ profile: true, skill: true });
+    if (state) {
+      App.header("roadmap.html");
+      const skill = App.skill(state.skillId);
+      const steps = App.steps(state);
+      const doneCount = steps.filter((s) => s.status === "done").length;
+      const daysLeft = steps.filter((s) => s.status !== "done").reduce((sum, s) => sum + s.days, 0);
+      const levelText = state.profile.level === "some" ? "some experience" : "starting from the basics";
+
+      document.getElementById("skill-name").textContent = skill.name;
+      document.getElementById("summary").textContent =
+        `Built for ${levelText} and ${state.profile.minutes} minutes a day.`;
+      document.getElementById("progress-label").textContent = `${doneCount} of ${steps.length} steps done`;
+      document.getElementById("progress-bar").style.width = Math.round((doneCount / steps.length) * 100) + "%";
+      document.getElementById("days-left").textContent =
+        daysLeft === 0 ? "All steps finished" : `About ${daysLeft} ${daysLeft === 1 ? "day" : "days"} left`;
+
+      if (doneCount === steps.length) {
+        const box = document.getElementById("finished");
+        box.innerHTML = 'You finished this roadmap. See <a href="progress.html">your progress</a> or <a href="skills.html">choose another skill</a>.';
+        box.classList.remove("hidden");
+      }
+
+      const list = document.getElementById("steps");
+      steps.forEach((st) => {
+        const li = document.createElement("li");
+        li.className = "step " + st.status;
+
+        let action = '<span class="small">Locked</span>';
+        if (st.status === "current") action = `<a class="btn" href="lesson.html?step=${st.id}">Start lesson</a>`;
+        if (st.status === "done") action = `<span class="small">Score ${Math.round(st.score * 100)}%</span> &nbsp; <a href="lesson.html?step=${st.id}">Review</a>`;
+
+        li.innerHTML = `
+          <span class="num">${st.number}</span>
+          <div>
+            <span class="title">${st.title}</span>
+            <span class="small muted">${st.minutes} minutes of learning, about ${st.days} ${st.days === 1 ? "day" : "days"} at your pace</span>
+          </div>
+          <div class="action">${action}</div>`;
+        list.appendChild(li);
+      });
+    }
+  </script>
+</body>
+</html>

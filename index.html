@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cognitoo | Sign up or log in</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container auth">
+    <section>
+      <h1>Learn the skill you need, one short step at a time.</h1>
+      <p class="lead">Cognitoo builds a roadmap around your goal and the time you have. You get a short lesson, a quick quiz and a clear view of your progress.</p>
+      <ul class="plain-list">
+        <li>Choose a skill that fits your job</li>
+        <li>Follow a step-by-step plan made for your level</li>
+        <li>Learn in 10, 20 or 30 minutes a day</li>
+      </ul>
+    </section>
+
+    <section class="card" aria-label="Account">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="signup" aria-selected="true">Sign up</button>
+        <button class="tab" role="tab" data-tab="login" aria-selected="false">Log in</button>
+      </div>
+
+      <p id="message" class="notice error hidden" role="alert"></p>
+
+      <form id="signup-form">
+        <label for="su-name">Full name</label>
+        <input id="su-name" name="name" type="text" autocomplete="name" required>
+        <label for="su-email">Email</label>
+        <input id="su-email" name="email" type="email" autocomplete="email" required>
+        <label for="su-password">Password (at least 6 characters)</label>
+        <input id="su-password" name="password" type="password" minlength="6" autocomplete="new-password" required>
+        <p style="margin-top:20px"><button class="btn" type="submit">Create account</button></p>
+      </form>
+
+      <form id="login-form" class="hidden">
+        <label for="li-email">Email</label>
+        <input id="li-email" name="email" type="email" autocomplete="email" required>
+        <label for="li-password">Password</label>
+        <input id="li-password" name="password" type="password" autocomplete="current-password" required>
+        <p style="margin-top:20px"><button class="btn" type="submit">Log in</button></p>
+      </form>
+
+      <p class="small muted">This is a prototype. Nothing you type leaves this browser.</p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    App.header("");
+
+    const tabs = document.querySelectorAll(".tab");
+    const signup = document.getElementById("signup-form");
+    const login = document.getElementById("login-form");
+    const message = document.getElementById("message");
+
+    function showTab(name) {
+      tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
+      signup.classList.toggle("hidden", name !== "signup");
+      login.classList.toggle("hidden", name !== "login");
+      message.classList.add("hidden");
+    }
+    tabs.forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
+
+    // Sign up starts a fresh account and clears older prototype data
+    signup.addEventListener("submit", (e) => {
+      e.preventDefault();
+      App.save({
+        account: { name: signup.name.value.trim(), email: signup.email.value.trim().toLowerCase() },
+        session: true
+      });
+      location.href = "setup.html";
+    });
+
+    // Log in only checks the email, because the prototype never stores passwords
+    login.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const s = App.state();
+      if (!s.account || s.account.email !== login.email.value.trim().toLowerCase()) {
+        message.textContent = "We could not find that account. Try signing up first.";
+        message.classList.remove("hidden");
+        return;
+      }
+      App.update((st) => { st.session = true; });
+      location.href = s.skillId ? "roadmap.html" : (s.profile ? "skills.html" : "setup.html");
+    });
+  </script>
+</body>
+</html>

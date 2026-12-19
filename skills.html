@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cognitoo | Choose a skill</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container">
+    <h1>Choose a skill</h1>
+    <p class="lead">Pick one skill to start. You can switch later and your progress stays saved.</p>
+    <div id="skill-list" class="grid three"></div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const state = App.guard({ profile: true });
+    if (state) {
+      App.header("skills.html");
+      const list = document.getElementById("skill-list");
+      const suggested = SUGGESTED[state.profile.job];
+
+      SKILLS.forEach((skill) => {
+        const total = skill.steps.reduce((sum, st) => sum + st.minutes, 0);
+        const isCurrent = state.skillId === skill.id;
+        const card = document.createElement("article");
+        card.className = "card stack";
+        card.innerHTML = `
+          <div>
+            ${skill.id === suggested ? '<span class="badge">Suggested for your job</span>' : ""}
+            <h2 style="margin-top:8px">${skill.name}</h2>
+            <p class="muted">${skill.blurb}</p>
+          </div>
+          <p class="small muted">${skill.steps.length} steps, about ${total} minutes in total</p>
+          <button class="btn${isCurrent ? " secondary" : ""}" type="button">${isCurrent ? "Continue this skill" : "Start this skill"}</button>`;
+        card.querySelector("button").addEventListener("click", () => {
+          App.update((s) => { s.skillId = skill.id; });
+          location.href = "roadmap.html";
+        });
+        list.appendChild(card);
+      });
+    }
+  </script>
+</body>
+</html>

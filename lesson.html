@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cognitoo | Lesson</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container lesson">
+    <p class="crumbs"><a href="roadmap.html">Roadmap</a> / <span id="crumb"></span></p>
+    <h1 id="title"></h1>
+    <p id="meta" class="muted"></p>
+
+    <div id="body" class="stack" style="margin:24px 0"></div>
+    <div class="tip"><strong>Tip</strong><p id="tip" style="margin:4px 0 0"></p></div>
+
+    <p class="row" style="margin-top:32px">
+      <a id="quiz-link" class="btn" href="#">Take the quiz</a>
+      <a class="btn secondary" href="roadmap.html">Back to roadmap</a>
+    </p>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const state = App.guard({ profile: true, skill: true });
+    if (state) {
+      App.header("roadmap.html");
+      const id = new URLSearchParams(location.search).get("step");
+      const step = App.steps(state).find((s) => s.id === id);
+
+      // Unknown or locked steps go back to the roadmap
+      if (!step || step.status === "locked") {
+        location.replace("roadmap.html");
+      } else {
+        document.title = "Cognitoo | " + step.title;
+        document.getElementById("crumb").textContent = "Step " + step.number;
+        document.getElementById("title").textContent = step.title;
+        document.getElementById("meta").textContent = `Today's lesson, about ${step.minutes} minutes`;
+        document.getElementById("tip").textContent = step.tip;
+        document.getElementById("quiz-link").href = "quiz.html?step=" + step.id;
+        document.getElementById("quiz-link").textContent = step.status === "done" ? "Retake the quiz" : "Take the quiz";
+
+        const body = document.getElementById("body");
+        step.lesson.forEach((text) => {
+          const p = document.createElement("p");
+          p.textContent = text;
+          body.appendChild(p);
+        });
+      }
+    }
+  </script>
+</body>
+</html>
